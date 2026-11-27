@@ -183,7 +183,7 @@ URLs padrão:
 - `npm run start:dev` execução em desenvolvimento.
 - `npm run build` build da aplicação.
 - `npm run start:prod` execução da build.
-- `npm test` testes.
+- `npm test` testes (inclui integração de rate limit e helmet com SQLite em memória).
 - `npm run db:reset` reset do SQLite.
 - `npm run db:backup` backup do banco local.
 
@@ -203,6 +203,13 @@ PORT=3000
 FRONTEND_URL=http://localhost:5173
 JWT_SECRET=your-super-secret-jwt-key-change-this-in-production
 JWT_EXPIRES_IN=24h
+# Opcionais (padrões entre parênteses)
+# RATE_LIMIT_TTL_MS=60000   # janela do rate limit (1 min)
+# RATE_LIMIT_MAX=100        # requisições por IP por janela
+# RATE_LIMIT_AUTH_MAX=10    # login/cadastro por IP por janela
+# TRUST_PROXY=1             # atrás de proxy reverso
+# DB_PATH=database/referral-system.db
+# DB_LOGGING=false          # true loga queries (sem valores dos parâmetros)
 ```
 
 ### Frontend (`frontend/.env`)
@@ -218,6 +225,11 @@ VITE_API_URL=http://localhost:3000
 - JWT para autenticação stateless.
 - Guards e decorators customizados (`@Public`, `@CurrentUser`).
 - CORS restrito por variável de ambiente.
+- Headers de segurança com `helmet`.
+- Rate limiting com `@nestjs/throttler`: 100 req/min por IP no geral e 10 req/min em `/auth/login` e `/auth/register` (429 com `Retry-After`), configurável por env.
+- Logs sanitizados: o logger da aplicação (`SanitizingLogger`) mascara e-mails, senhas, tokens e JWTs; o logger do TypeORM nunca imprime valores de parâmetros de query.
+- Erros inesperados (500) devolvem mensagem genérica; o detalhe fica só no log sanitizado.
+- Acesso a dados só pelos repositórios do TypeORM (consultas parametrizadas); nenhuma query monta SQL por concatenação.
 
 ## Práticas de Engenharia
 

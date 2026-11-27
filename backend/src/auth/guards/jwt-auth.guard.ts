@@ -2,6 +2,7 @@ import {
   CanActivate,
   ExecutionContext,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -12,6 +13,8 @@ import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
+  private readonly logger = new Logger(JwtAuthGuard.name);
+
   constructor(
     private jwtService: JwtService,
     private reflector: Reflector,
@@ -45,7 +48,7 @@ export class JwtAuthGuard implements CanActivate {
       // Injetar usuário no request
       request['user'] = payload;
     } catch (error) {
-      console.error('JWT verification failed:', error.message);
+      this.logger.warn(`Falha na verificação do JWT: ${error.message}`);
       throw new UnauthorizedException('Token inválido ou expirado');
     }
 

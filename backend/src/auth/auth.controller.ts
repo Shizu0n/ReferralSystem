@@ -5,7 +5,14 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterResponseDto } from './dto/auth-response.dto';
 import { LoginResponseDto } from './dto/login-response.dto';
 import { Public } from './decorators/public.decorator';
+import { Throttle } from '@nestjs/throttler';
+import {
+  rateLimitAuthMax,
+  rateLimitTtl,
+} from '../common/config/rate-limit.config';
 
+// Login e cadastro: limite mais baixo por IP (padrão 10 req/min) contra força bruta
+@Throttle({ default: { limit: rateLimitAuthMax, ttl: rateLimitTtl } })
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}

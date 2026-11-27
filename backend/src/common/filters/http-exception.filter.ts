@@ -40,7 +40,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
     }
     // Se é um Error nativo
     else if (exception instanceof Error) {
-      message = exception.message;
+      // A mensagem original fica só no log (sanitizado); o cliente recebe a genérica,
+      // para não expor detalhes do banco ou dados de outros usuários.
       error = exception.name;
       
       // Log de erro inesperado

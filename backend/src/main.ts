@@ -1,7 +1,9 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe, Logger } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { AppModule } from './app.module';
-import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import { configureApp } from './app.setup';
+import { SanitizingLogger } from './common/logging/sanitizing-logger';
+import { sanitizeForLog } from './common/utils/log-sanitizer';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
@@ -19,31 +21,10 @@ async function bootstrap() {
     process.exit(1);
   }
 
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  app.useLogger(new SanitizingLogger());
 
-  // Filtro global de exceções
-  app.useGlobalFilters(new HttpExceptionFilter());
-
-  // Habilitar validação global com class-validator
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true, // Remove propriedades não definidas no DTO
-      forbidNonWhitelisted: true, // Retorna erro se propriedades extras forem enviadas
-      transform: true, // Transforma tipos automaticamente
-      transformOptions: {
-        enableImplicitConversion: false, // Não fazer conversões automáticas perigosas
-      },
-    }),
-  );
-
-  // Habilitar CORS para o frontend
-  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
-  app.enableCors({
-    origin: frontendUrl,
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
-  });
+  const { frontendUrl } = configureApp(app);
 
   const port = process.env.PORT ?? 3000;
   await app.listen(port);
@@ -53,6 +34,6 @@ async function bootstrap() {
 }
 
 bootstrap().catch((error) => {
-  console.error('❌ Erro ao iniciar aplicação:', error);
+  console.error('❌ Erro ao iniciar aplicação:', sanitizeForLog(error));
   process.exit(1);
 });
